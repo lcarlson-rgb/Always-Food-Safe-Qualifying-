@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Food Safety Quiz</title>
+<style>
+body { font-family: Arial, sans-serif; padding: 20px; background-color: #f5f5f5; }
+.container { max-width: 900px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; }
+.question { margin-bottom: 20px; }
+.answers { list-style-type: none; padding-left: 0; }
+.answers li { margin: 5px 0; }
+button { padding: 10px 20px; margin: 5px; border: none; background: #007BFF; color: #fff; border-radius: 5px; cursor: pointer; }
+button:hover { background: #0056b3; }
+#results { margin-top: 20px; }
+.progress { background: #e0e0e0; border-radius: 10px; height: 20px; margin-bottom: 20px; }
+.progress-bar { background: #007BFF; height: 20px; border-radius: 10px; width: 0%; }
+.correct { color: green; font-weight: bold; }
+.incorrect { color: red; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Food Safety Quiz</h1>
+<div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+<div id="quiz"></div>
+<div>
+<button id="prevBtn" onclick="prevPage()">Previous</button>
+<button id="nextBtn" onclick="nextPage()">Next</button>
+</div>
+<div id="results"></div>
+<button id="emailBtn" onclick="emailResults()">Email Results</button>
+</div>
+
+<script>
+// ALL 73 QUESTIONS WITH FULL TEXT
+const allQuestions = [
+{question:"What is the primary function of a detergent?",answers:["It removes grease and dirt but does not eliminate harmful bacteria.","It completely destroys all harmful bacteria and sanitizes floors.","It disinfects surfaces and leaves no odor behind.","It decreases the presence of harmful bacteria on surfaces."],correct:"It removes grease and dirt but does not eliminate harmful bacteria."},
+{question:"What is the most effective method for identifying a food safety hazard?",answers:["Have supervisors document all cleaning procedures.","Implement a Food Safety Management System to pinpoint critical control points.","Require supervisors to log any damaged food items.","Restrict access to food preparation areas to kitchen staff only."],correct:"Implement a Food Safety Management System to pinpoint critical control points."},
+{question:"When displaying whole apples on a buffet, what measures should be taken to ensure food safety?",answers:["Wash the apples beforehand and keep them covered with a protective lid.","Wash the apples beforehand and provide tongs for handling.","Take apples directly from bulk storage and place them on the buffet without additional precautions.","Allow a worker to place apples on the buffet with bare hands."],correct:"Wash the apples beforehand and provide tongs for handling."},
+{question:"Which of the following is considered appropriate work attire for a food handler?",answers:["Wearing nail polish","Wearing a wristwatch","Wearing false eyelashes","Wearing a plain wedding band"],correct:"Wearing a plain wedding band"},
+{question:"Which of the following is NOT a best practice when providing allergen information to customers in your restaurant?",answers:["Displaying the information clearly on your website for customers to review before visiting","Listing allergen details clearly on your menus","Including allergen information on customer receipts or bills","Only providing allergen details verbally when a customer asks"],correct:"Only providing allergen details verbally when a customer asks"},
+{question:"What factors influence the effectiveness of a chemical sanitizer besides concentration?",answers:["Duration of exposure to the surface","Time of day when applied","Type of cloth used for application","Quantity of sanitizer applied"],correct:"Duration of exposure to the surface"},
+{question:"What safety features must vending machines that store and dispense cold TCS foods have?",answers:["Automatic shut-off if the internal temperature exceeds 65°F","Audible alarm for temperature fluctuations","Automatic shut-off if the internal temperature rises above 41°F","Audible alarm for tampering"],correct:"Automatic shut-off if the internal temperature rises above 41°F"},
+{question:"What is the correct method for applying pesticides in a food establishment?",answers:["Only in areas where food is not handled","Only by a certified pest control professional (PCP)","By a food handler if properly trained","Applied low along the base of walls where the floor meets"],correct:"Only by a certified pest control professional (PCP)"},
+{question:"After thawing a chicken breast in a microwave, what must be done to ensure it is safely prepared?",answers:["Heat to 145°F for at least 15 seconds","Heat to 155°F for at least 15 seconds","Heat to 165°F for at least 15 seconds","Heat to 195°F for at least 15 seconds"],correct:"Heat to 165°F for at least 15 seconds"},
+{question:"Which illness requires you to inform the regulatory authority if an employee reports having it?",answers:["Influenza","Strep throat","Salmonella Typhi","Common cold"],correct:"Salmonella Typhi"},
+{question:"Which of the following food storage methods is correct?",answers:["A box of rice placed on a shelf, 2 inches above the floor.","A box of rice placed on a shelf, 6 inches above the floor.","A box of rice stored directly on the floor."],correct:"A box of rice placed on a shelf, 6 inches above the floor."},
+{question:"Which of the following is an example of physical contamination in food?",answers:["Glass fragments from a broken light bulb.","Harmful bacteria found on raw chicken.","Residual detergent left on a food surface.","A piece of mushroom."],correct:"Glass fragments from a broken light bulb."},
+{question:"How should food contact surfaces of equipment that cannot be taken apart be properly sanitized?",answers:["Scrubbed with a brush, then thoroughly rinsed with hot water.","Scrubbed with a brush, then thoroughly rinsed with a sanitizer solution.","Washed with detergent, rinsed with water, and then sanitized.","Washed with detergent, rinsed with a sanitizer solution, and then rinsed again with water."],correct:"Washed with detergent, rinsed with water, and then sanitized."},
+{question:"What is the proper way to wash raw fruit before cooking or serving?",answers:["Chemical sanitizer","White vinegar","Potable (safe drinking) water","It does not require washing"],correct:"Potable (safe drinking) water"},
+{question:"If a food handler has an infected wound on their hand, what steps must they take to safely handle food?",answers:["Cover the wound with a bandage","Cover the wound with a waterproof dressing and wear a single-use glove","Just wear a single-use glove","Stop handling food until the wound is fully healed"],correct:"Cover the wound with a waterproof dressing and wear a single-use glove"},
+{question:"Which of the following is NOT regulated by food safety laws?",answers:["The pricing of food products sold in your business","The proper handling and sale of food to ensure safety","Hygiene standards for food production, equipment, and personnel","Training requirements for employees in the food industry"],correct:"The pricing of food products sold in your business"},
+{question:"Which of the following is regulated and inspected by the USDA?",answers:["Fish, shellfish, and mollusks","Meat, poultry, and eggs","Transportation, chemicals, and equipment","General health and safety"],correct:"Meat, poultry, and eggs"},
+{question:"What characteristics do chlorine, iodine, and quaternary ammonium share?",answers:["They are commonly known allergens.","They are frequently used as detergents.","They are prohibited for use in restaurants.","They serve as common sanitizers."],correct:"They serve as common sanitizers."},
+{question:"In a HACCP plan, the CCP is a crucial step. What does CCP represent?",answers:["Critical Contamination Point","Critical Choice Point","Contamination Control Point","Critical Control Point"],correct:"Critical Control Point"},
+{question:"What is the primary function of exhaust hoods in a kitchen?",answers:["Managing humidity, preventing condensation, and controlling airflow","Capturing grease, eliminating heat, smoke, and odors","Expelling airborne pathogens from the kitchen to the outside","Recirculating air for purification purposes"],correct:"Capturing grease, eliminating heat, smoke, and odors"},
+{question:"Which organization or standard must approve food service equipment for sanitation purposes?",answers:["NSF/ANSI certification standards","Licensed food safety managers","EPA-recognized certification programs","Local health regulatory authority"],correct:"NSF/ANSI certification standards"},
+{question:"What action should be taken if an employee is diagnosed with jaundice?",answers:["Limit them to cleaning duties only","Allow them to perform only specific tasks in the facility","Require them to wear gloves and a mask","Remove them from the workplace"],correct:"Remove them from the workplace"},
+{question:"When using a high-temperature dishwasher to sanitize tableware, silverware, and utensils, which temperature must the final rinse cycle reach?",answers:["165°F","180°F","160°F","140°F"],correct:"180°F"},
+{question:"What is the highest acceptable storage temperature for cold TCS foods?",answers:["0°F","35°F","41°F","45°F"],correct:"41°F"},
+{question:"When are food handlers required to wash their hands both before and after performing a task?",answers:["After using the restroom","When wrapping desserts","Before and after handling raw chicken","After using pesticide spray"],correct:"Before and after handling raw chicken"},
+{question:"When is it appropriate to use hand antiseptic?",answers:["If soap is unavailable","After washing hands","Before beginning a new task","Following coughing or sneezing"],correct:"After washing hands"},
+{question:"In which type of food are nuts commonly an undisclosed ingredient?",answers:["Tomato soup","Corned beef","Bread","Clam chowder"],correct:"Bread"},
+{question:"Which factor is most likely to cause metal to leach from pots, pans, and containers, leading to contamination of food and liquids?",answers:["High water activity","High oxygen content","High acidity level","Long contact time"],correct:"High acidity level"},
+{question:"Which of the following foods poses the greatest risk of triggering an allergic reaction?",answers:["Partially defrosted chicken","Cooked beef lasagna","Raw beef","Non-breaded fried chicken"],correct:"Cooked beef lasagna"},
+{question:"Which statement best describes the benefit of hand sanitizers (i.e., hand antiseptics)?",answers:["Hand sanitizers are just as effective as liquid soap.","Hand sanitizers provide an added protection against bacteria when used after hot water and hand soap.","Hand sanitizers are effective in a 'clean as you go' method.","Hand sanitizers provide protection against viruses (but not bacteria)."],correct:"Hand sanitizers provide an added protection against bacteria when used after hot water and hand soap."},
+{question:"What types of food do allergy regulations apply to?",answers:["TCS foods","All food","Fresh or raw (uncooked) food","Pre-packaged and preserved foods"],correct:"All food"},
+{question:"On receiving a case of MAP (Modified Atmosphere Packaging) fish from a supplier, how should you check the temperature of this product before accepting it?",answers:["Insert a probe into the center of a piece of fish","Use an infrared thermometer to check the temperature of the outside of the case","Insert a probe between two packages of fish","Ask the driver for his temperature log"],correct:"Insert a probe into the center of a piece of fish"},
+{question:"What as a supervisor would you consider to be the key to good pest control?",answers:["Reducing pests in your operation","Wearing appropriate personal protective equipment","Prevention and denial of access to pests","Adequate lighting"],correct:"Prevention and denial of access to pests"},
+{question:"After mopping up vomit, the mop head should be thrown away, and the bucket, mop handle, and wringer should be:",answers:["Washed out and rinsed twice; allowed to air dry","Washed, rinsed, and sanitized with a sanitizer or disinfectant effective against Norovirus","Washed out, rinsed, and thoroughly dried with a disposable towel before being stored"],correct:"Washed, rinsed, and sanitized with a sanitizer or disinfectant effective against Norovirus"},
+{question:"Which is an alternative name for an egg product that might appear on an ingredient label?",answers:["Albumen","Gluten","Guar gum","Dextrin"],correct:"Albumen"},
+{question:"Which step of cleaning and sanitizing reduces bacteria to a safe level?",answers:["Sanitizing","Air drying","Scraping","Cleaning"],correct:"Sanitizing"},
+{question:"What is the management system in which food safety is addressed through the analysis & control of hazards from production to consumption called?",answers:["ISO/IEC 20000 (Standard for service management systems)","FSS (Food Safety & Sanitation)","HACCP (Hazard Analysis Critical Control Points)","FDA-FSMS (FDA Food Safety Management System)"],correct:"HACCP (Hazard Analysis Critical Control Points)"},
+{question:"Which of the following is a common symptom of an allergic reaction?",answers:["Gastric reflux","Coughing","Hives","Fever"],correct:"Hives"},
+{question:"On a children's menu, the FDA advises against serving which food?",answers:["Fried chicken","Ready-to-eat salads","Jelly sandwiches","Cheeseburgers served rare"],correct:"Cheeseburgers served rare"},
+{question:"When towels are not in use, they should be stored in which of the following?",answers:["A designated bucket of sanitizer at 200-400 ppm","A designated bucket of soap and hot water at 200-400 ppm","A designated bucket of hot water at 200-400 ppm","A designated bucket of cold water at 200-400 ppm"],correct:"A designated bucket of sanitizer at 200-400 ppm"},
+{question:"Parasites are commonly associated with which food?",answers:["Milk","Poultry","Seafood","Eggs"],correct:"Seafood"},
+{question:"When choosing a new uniform for your kitchen staff, what are the MAIN features you would look for?",answers:["The lowest cost option","Dark colored so they do not have to be washed as often","Short sleeved","Washable, light-colored, press stud fastening with internal pockets"],correct:"Washable, light-colored, press stud fastening with internal pockets"},
+{question:"Which is the driving factor behind ensuring that all staff are trained to the required level for their role in a food operation?",answers:["A robust due diligence defense if something goes wrong","A more profitable business","A happier workforce","Less paperwork"],correct:"A robust due diligence defense if something goes wrong"},
+{question:"Which temperature range best slows down bacterial multiplication?",answers:["0°F - 41°F","41°F - 98°F","50°F - 70°F","55°F - 105°F"],correct:"0°F - 41°F"},
+{question:"Which is the best method to remove grease and cooking oil from a kitchen floor?",answers:["Cold water, detergent, and a mop","Cold water, sanitizer, and a mop","Hot water, detergent, and a mop","Hot water and a mop"],correct:"Hot water, detergent, and a mop"},
+{question:"When monitoring and recording temperatures on a buffet containing hot and cold items, what is the best practice?",answers:["Check all the cold foods first","Clean and sanitize the thermometer before moving on to the next product","Use an infrared thermometer to speed up the monitoring","Wipe the thermometer stem off on a clean paper towel"],correct:"Clean and sanitize the thermometer before moving on to the next product"},
+{question:"What is the maximum amount of time hot-hold food can be held for service without temperature control?",answers:["1 hour","4 hours","8 hours","10 hours"],correct:"4 hours"},
+{question:"How often should you clean and sanitize a food contact surface that is in constant use?",answers:["Every 2 hours","Every 4 hours","Every 6 hours","Every 8 hours"],correct:"Every 4 hours"},
+{question:"If you prep ready-to-eat TCS food on-site, what information MUST be included on the label of a retail container?",answers:["Storage instructions","Cooking instructions","Allergen information","Reheating instructions"],correct:"Allergen information"},
+{question:"A food employee restriction means that a food employee is only allowed to do which of the following?",answers:["Only cooking tasks","Only sanitation tasks","Non-food related tasks","Only serving food"],correct:"Non-food related tasks"},
+{question:"Which of the following procedures is something ALL staff should be trained on?",answers:["Proper personal hygiene","Facility design and equipment","Pesticide application","Properly writing a work schedule"],correct:"Proper personal hygiene"},
+{question:"What signs are you required to display in your work area in plain view?",answers:["Daily menus, meal time signs, price lists","Training sign-offs, last audit, kitchen staff names, master sanitation","Work schedule, time off requests, staff phone numbers","Food permit, information on how to request a copy of the most recent establishment inspection report"],correct:"Food permit, information on how to request a copy of the most recent establishment inspection report"},
+{question:"Which thawing method is considered appropriate according to the Food Code?",answers:["Submerge the enclosed item under running water of 70°F or below and cook immediately upon thawing.","Set the item in a clean covered container on the counter and cook immediately upon thawing.","Place in a microwave and cook within 2 hours after complete thawing.","Place under blowing air and cook within 2 hours after complete thawing."],correct:"Submerge the enclosed item under running water of 70°F or below and cook immediately upon thawing."},
+{question:"Your food service facility must have enough handwashing stations to match the size of your operation equipped with which of the following?",answers:["Running water reaching 100°F, soap, single-use towels, garbage can, signage.","Running water reaching 100°F, soap, ability to air dry, signage.","Running water reaching 120°F, soap, sanitizer.","Running water reaching 120°F, paper towels, sanitizer."],correct:"Running water reaching 100°F, soap, single-use towels, garbage can, signage."},
+{question:"What is required before smoking food for preservation rather than for flavor?",answers:["A variance from the health department","Hardwood such as oak","Food protection manager certification","Dry storage suitable for storing smoked foods away from non-smoked foods"],correct:"A variance from the health department"},
+{question:"What is the proper way to wash your hands?",answers:["Wet hands, apply soap, lather and scrub 20 seconds, rinse, use towel to turn off running water","Apply soap, wet hands, lather and scrub 20 seconds, rinse and use sanitizer","Apply soap, lather and scrub for 20 seconds, rinse, use towel to turn off running water","Apply soap, lather and scrub for 20 seconds, rinse, and use sanitizer"],correct:"Wet hands, apply soap, lather and scrub 20 seconds, rinse, use towel to turn off running water"},
+{question:"Which of the following is NOT in the Temperature Danger Zone?",answers:["Food in a refrigerator at a temperature of 55°F","Food in a hot-holding trolley at a temperature of 100°F","Food in a freezer at a temperature of 0°F","Food on a work surface at a temperature of 98°F"],correct:"Food in a freezer at a temperature of 0°F"},
+{question:"Which method is most helpful in encouraging good personal hygiene standards?",answers:["Call out individuals with poor hygiene standards at staff meetings","Have staff attend training every three years","Trust staff to monitor themselves","Practice good hygiene standards yourself"],correct:"Practice good hygiene standards yourself"},
+{question:"In a Food Safety Management System, which form demonstrates you are monitoring food safety?",answers:["Corrective actions","Staff sickness records","Stock purchase orders","FIFO"],correct:"Corrective actions"},
+{question:"What kind of temperature monitoring device is required in any unit storing TCS food?",answers:["Permanent thermometer","Glass thermometer","Probe thermometer","They are not required"],correct:"Permanent thermometer"},
+{question:"What are you doing when you sanitize a surface?",answers:["Killing all bacteria on the surface to prevent cross-contamination","Killing all allergens on the surface to prevent cross-contact","Reducing the number of pathogens to a safe level","Killing all viruses and toxins on the surface"],correct:"Reducing the number of pathogens to a safe level"},
+{question:"Kitchen uniforms should be:",answers:["Short-sleeved and comfortable","Cleaned on a regular basis","Dark-colored, button-up with outside pockets","Dry clean only"],correct:"Cleaned on a regular basis"},
+{question:"Which of the following is the proper 5-step sequence for cleaning food surfaces?",answers:["Scrape, rinse, wash, sanitize, air dry","Rinse, scrape, wash, sanitize, air dry","Wash, scrape, rinse, sanitize, air dry","Scrape, wash, rinse, sanitize, air dry"],correct:"Scrape, rinse, wash, sanitize, air dry"},
+{question:"What is the correct 5-step process for properly cleaning and sanitizing food-contact surfaces?",answers:["Remove debris, rinse, clean, sanitize, let air dry.","Rinse, remove debris, clean, sanitize, let air dry.","Clean, remove debris, rinse, sanitize, let air dry.","Remove debris, clean, rinse, sanitize, let air dry."],correct:"Remove debris, rinse, clean, sanitize, let air dry."},
+{question:"When a food handler rewashes lettuce after noticing surface dirt, which HACCP principle is being applied?",answers:["Identifying potential hazards.","Establishing a critical safety threshold.","Monitoring food safety procedures.","Taking corrective action."],correct:"Taking corrective action."},
+{question:"Which of the following is the correct practice for cleaning and disinfecting mops?",answers:["Mops should be soaked overnight.","Mops must be replaced every day.","Mops should be dried using a machine dryer.","Mops should be allowed to air dry after cleaning and disinfecting."],correct:"Mops should be allowed to air dry after cleaning and disinfecting."},
+{question:"A server must disclose the ingredients of a dish to a customer in all cases, EXCEPT in which of the following situations?",answers:["The dish is a basic menu item.","The dish contains a proprietary or trademarked secret ingredient.","The ingredients are widely known and commonly recognized.","Servers must always disclose ingredients in all cases."],correct:"The dish contains a proprietary or trademarked secret ingredient."},
+{question:"What is the safest method for storing high-risk, time/temperature control for safety (TCS) foods?",answers:["Keep them refrigerated.","Wrap them in foil and store at room temperature.","Place them on a dry storage shelf.","Keep them under a heat lamp."],correct:"Keep them refrigerated."},
+{question:"What is the lowest safe internal temperature that a steak must reach when cooked?",answers:["105°F","145°F","165°F","175°F"],correct:"145°F"},
+{question:"Which of the following is least likely to cause allergenic cross-contact?",answers:["Prep table","Cooler/freezer handles","Menu boards","Utensils and serving plates"],correct:"Menu boards"},
+{question:"What are two key ways of preventing rodent infestations?",answers:["Rotating dry goods and laundering linens frequently","Blocking entry routes and cutting off access to food","Spraying chemical pesticides and setting out traps","Keeping the kitchen cool and providing adequate lighting"],correct:"Blocking entry routes and cutting off access to food"},
+{question:"What is the minimum safe cooking temperature for a recipe containing previously cooked seafood and vegetables?",answers:["135°F for 30 seconds","145°F for 15 seconds","155°F for 30 seconds","165°F for 15 seconds"],correct:"165°F for 15 seconds"}
+];
+
+// SHUFFLE FUNCTION
+function shuffle(array) {
+  let currentIndex = array.length, randomIndex;
+  while (currentIndex != 0) {
+    randomIndex = Math.floor(Math.random() * currentIndex);
+    currentIndex--;
+    [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+  }
+  return array;
+}
+
+// SHUFFLE QUESTIONS AND ANSWERS
+let questions = shuffle(allQuestions.map(q => {
+  return { ...q, answers: shuffle([...q.answers]) }
+}));
+
+const pageSize = 10;
+let currentPage = 0;
+let userAnswers = Array(questions.length).fill(null);
+
+function renderPage() {
+  const quizDiv = document.getElementById('quiz');
+  quizDiv.innerHTML = '';
+  const start = currentPage * pageSize;
+  const end = Math.min(start + pageSize, questions.length);
+  for (let i = start; i < end; i++) {
+    const q = questions[i];
+    const div = document.createElement('div');
+    div.className = 'question';
+    div.innerHTML = `<p>${q.question}</p>`;
+    const ul = document.createElement('ul');
+    ul.className = 'answers';
+    q.answers.forEach(answer => {
+      const li = document.createElement('li');
+      li.innerHTML = `<label><input type="radio" name="q${i}" value="${answer}" ${userAnswers[i] === answer ? 'checked' : ''}> ${answer}</label>`;
+      ul.appendChild(li);
+    });
+    div.appendChild(ul);
+    quizDiv.appendChild(div);
+  }
+  updateProgress();
+  document.getElementById('prevBtn').style.display = currentPage === 0 ? 'none' : 'inline-block';
+  document.getElementById('nextBtn').textContent = end >= questions.length ? 'Submit' : 'Next';
+}
+
+function updateProgress() {
+  const percent = ((currentPage * pageSize) / questions.length) * 100;
+  document.getElementById('progress-bar').style.width = percent + '%';
+}
+
+function nextPage() {
+  saveAnswers();
+  if ((currentPage + 1) * pageSize >= questions.length) {
+    showResults();
+  } else {
+    currentPage++;
+    renderPage();
+  }
+}
+
+function prevPage() {
+  saveAnswers();
+  if (currentPage > 0) {
+    currentPage--;
+    renderPage();
+  }
+}
+
+function saveAnswers() {
+  const start = currentPage * pageSize;
+  const end = Math.min(start + pageSize, questions.length);
+  for (let i = start; i < end; i++) {
+    const radios = document.getElementsByName(`q${i}`);
+    radios.forEach(r => { if (r.checked) userAnswers[i] = r.value; });
+  }
+}
+
+function showResults() {
+  saveAnswers();
+  const resultsDiv = document.getElementById('results');
+  let score = 0;
+  resultsDiv.innerHTML = '<h2>Results</h2>';
+  questions.forEach((q, i) => {
+    const user = userAnswers[i];
+    const correct = q.correct;
+    if (user === correct) score++;
+    const div = document.createElement('div');
+    div.innerHTML = `<strong>${q.question}</strong><br>
+      Your answer: <span class="${user===correct?'correct':'incorrect'}">${user||'No answer'}</span><br>
+      Correct answer: <span class="correct">${correct}</span><hr>`;
+    resultsDiv.appendChild(div);
+  });
+  resultsDiv.innerHTML = `<h2>Score: ${score} / ${questions.length}</h2>` + resultsDiv.innerHTML;
+}
+
+function emailResults() {
+  saveAnswers();
+  let resultContent = `Food Safety Quiz Results:\n\n`;
+  questions.forEach((q,i) => {
+    const user = userAnswers[i];
+    resultContent += `${q.question}\nYour answer: ${user||'No answer'}\nCorrect answer: ${q.correct}\n\n`;
+  });
+  const subject = encodeURIComponent("My Food Safety Quiz Results");
+  const body = encodeURIComponent(resultContent);
+  window.location.href = `mailto:?subject=${subject}&body=${body}`;
+}
+
+renderPage();
+</script>
+</body>
+</html>
